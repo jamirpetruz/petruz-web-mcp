@@ -1,0 +1,31 @@
+{
+  "name": "petruz-web-mcp",
+  "version": "1.1.0",
+  "description": "Servidor MCP somente leitura para o banco SQL Server PETRUZ (PetruzWeb): produção, OEE, PAMCO, paradas, manutenção, qualidade e rendimento.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "petruz-mcp": "src/index.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/dominio.test.js",
+    "test:integracao": "node test/integracao.js",
+    "test:todos": "npm test && npm run test:integracao",
+    "analisar": "node scripts/analisar-banco.js",
+    "inspector": "npx @modelcontextprotocol/inspector node src/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "mssql": "^12.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
+  }
+}

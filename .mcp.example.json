@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "petruz": {
+      "command": "node",
+      "args": ["C:/caminho/para/petruz-web-mcp/src/index.js"]
+    }
+  }
+}
