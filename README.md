@@ -35,6 +35,69 @@ claude mcp add petruz -- node C:/caminho/para/petruz-web-mcp/src/index.js
 
 **Claude Desktop:** acrescente a mesma configuração em `claude_desktop_config.json` (em `mcpServers`), use o caminho completo do `node.exe` e reinicie o app.
 
+### Acesso pela rede, com token
+
+O servidor fica em uma máquina da rede, e cada pessoa entra com o próprio token.
+
+**No servidor:**
+
+```powershell
+npm run token -- criar "Maria"    # mostra o token uma única vez
+npm run start:rede                # http://<servidor>:3000/mcp
+```
+
+- `npm run token -- listar` mostra quem tem acesso, e `npm run token -- revogar "Maria"` cancela na hora, sem reiniciar.
+- `tokens.json` guarda só o hash dos tokens. Cada chamada fica registrada em `logs/acessos.log` (pessoa, ferramenta e parâmetros).
+- Libere a porta no firewall só para a rede interna (PowerShell como administrador):
+  ```powershell
+  New-NetFirewallRule -DisplayName "Petruz MCP" -Direction Inbound -Protocol TCP -LocalPort 3000 -RemoteAddress LocalSubnet -Action Allow
+  ```
+- Para HTTPS, informe `MCP_TLS_CERT` e `MCP_TLS_KEY` (arquivos PEM) no `.env`. Sem isso, o token trafega sem criptografia.
+
+**Em um servidor Linux** (com systemd e Node 22.13+), o instalador registra o MCP como serviço, que inicia com a máquina:
+
+```bash
+git clone https://github.com/jamirpetruz/petruz-web-mcp.git
+cd petruz-web-mcp
+cp .env.example .env && nano .env       # DB_HOST = IP do SQL Server, DB_USER, DB_PASSWORD
+bash deploy/instalar-linux.sh
+npm run token -- criar "Maria"
+sudo ufw allow from 192.168.0.0/24 to any port 3000 proto tcp   # se usar o ufw; ajuste a rede
+```
+
+- Ver o que está acontecendo: `journalctl -u petruz-mcp -f`
+- Atualizar: `git pull && bash deploy/instalar-linux.sh`
+
+**Com pm2**, em vez do instalador (use um ou outro):
+
+```bash
+npm ci --omit=dev
+pm2 start ecosystem.config.cjs
+pm2 save && pm2 startup    # execute o comando que o startup mostrar
+```
+
+- Atualizar: `git pull && npm ci --omit=dev && pm2 restart petruz-mcp`
+
+**Em cada computador, no Claude Code:**
+
+```powershell
+claude mcp add --transport http petruz http://<servidor>:3000/mcp --header "Authorization: Bearer <token>"
+```
+
+**Em cada computador, no Claude Desktop** (precisa do Node instalado), em `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "petruz": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "http://<servidor>:3000/mcp", "--allow-http", "--header", "Authorization:${AUTH}"],
+      "env": { "AUTH": "Bearer <token>" }
+    }
+  }
+}
+```
+
 ## Ferramentas
 
 | Ferramenta | Para quê |
@@ -60,6 +123,8 @@ A fábrica pode ser informada pelo código (`5`) ou por parte do nome (`"Castanh
 ```
 src/
   index.js              ponto de entrada (stdio)
+  http.js               ponto de entrada pela rede (HTTP com token)
+  tokens.js             criação, revogação e conferência dos tokens
   servidor.js           cria o McpServer e registra as ferramentas
   config.js             lê o .env e valida a configuração
   db/
@@ -76,6 +141,7 @@ src/
     negocio/            uma ferramenta por arquivo: indicadores do PetruzWeb
       compartilhado.js  parâmetros, resolução de fábrica/período e trechos SQL
   util/formatacao.js    respostas em markdown/JSON e limite de tamanho
+deploy/instalar-linux.sh   instala como serviço no Linux (systemd)
 scripts/analisar-banco.js  relatório de saúde e estrutura do banco
 test/
   dominio.test.js       testes unitários (node:test)
@@ -98,5 +164,10 @@ test/
 ## Segurança
 
 - Todas as ferramentas só leem. `petruz_query` aceita apenas `SELECT`/`WITH`, bloqueia palavras de escrita e roda numa transação desfeita.
-- Use um login com `db_datareader` em vez de `sa`: a guarda é por análise de texto e não substitui a permissão do banco.
+- `petruz_query` recusa as tabelas de usuários (`Users`, `oauth_*`, grupos e permissões por usuário). O script de login abaixo também nega a leitura delas no SQL Server.
+- Use um login só de leitura em vez de `sa`: a guarda é por análise de texto e não substitui a permissão do banco. O script [`scripts/criar-login-leitura.sql`](scripts/criar-login-leitura.sql) cria o login `petruz_mcp` (`db_datareader` + `DENY` de escrita):
+  ```powershell
+  sqlcmd -S 127.0.0.1,1433 -U sa -i scripts\criar-login-leitura.sql -v SENHA="<senha forte>"
+  ```
+  Depois troque no `.env`: `DB_USER=petruz_mcp` e `DB_PASSWORD=<a mesma senha>`.
 - `.env` e `relatorio/` estão no `.gitignore`, porque contêm a senha e dados do banco.

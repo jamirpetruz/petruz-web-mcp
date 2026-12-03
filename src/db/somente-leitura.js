@@ -3,12 +3,19 @@ import { getPool, sql } from './conexao.js';
 
 const PROIBIDAS = /\b(insert|update|delete|merge|drop|alter|create|truncate|exec|execute|grant|revoke|deny|backup|restore|dbcc|shutdown|kill|reconfigure|waitfor|openrowset|openquery|opendatasource|into|use|bulk|sp_\w+|xp_\w+)\b/i;
 
+// Contas, senhas, tokens e permissões por usuário. O bloqueio definitivo é o DENY SELECT em scripts/criar-login-leitura.sql.
+const TABELAS_BLOQUEADAS = /\b(users|oauth_\w+|gruposusuario|usuariosgrupo|permissoesusuario)\b/i;
+
+// Comentários, textos e identificadores delimitados, numa só passada: um '--' dentro de um texto não é comentário.
+const TRECHOS = /--[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|\[(?:[^\]]|\]\])*\]|"(?:[^"]|"")*"/g;
+
 export function validarSelect(texto) {
+  // No texto original, para valer também com [Users] e "Users"
+  const bloqueada = texto.normalize('NFKC').match(TABELAS_BLOQUEADAS);
+  if (bloqueada) throw new Error(`Acesso não permitido: "${bloqueada[1]}" contém dados de usuários do sistema.`);
+
   const limpo = texto
-    .replace(/--[^\n]*/g, ' ')
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/'(?:[^']|'')*'/g, "''")
-    .replace(/\[(?:[^\]]|\]\])*\]/g, '[x]')
+    .replace(TRECHOS, (t) => (t[0] === "'" ? "''" : t[0] === '[' || t[0] === '"' ? '[x]' : ' '))
     .trim();
   if (!/^(select|with)\b/i.test(limpo)) {
     throw new Error('Apenas consultas de leitura são permitidas: a instrução deve começar com SELECT ou WITH.');

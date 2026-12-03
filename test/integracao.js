@@ -65,11 +65,11 @@ assert.ok(!q.isError && q.structuredContent.linhas.length === 3 && q.structuredC
 
 // Bloqueios de escrita
 for (const bad of [
-  "UPDATE Users SET status = 'x'",
-  'SELECT * INTO tmp_x FROM Users',
-  "WITH a AS (SELECT 1 x) DELETE FROM Users",
-  "SELECT 1; DROP TABLE Users",
-  "EXEC sp_who",
+  "UPDATE Maquinas SET status = 'x'",
+  'SELECT * INTO tmp_x FROM Maquinas',
+  "WITH a AS (SELECT 1 x) DELETE FROM Maquinas",
+  "SELECT 1; DROP TABLE Maquinas",
+  "EXEC sp_who", "SELECT TOP 1 id FROM Users",
 ]) assert.ok((await call('petruz_query', { sql: bad })).isError, `deveria bloquear: ${bad}`);
 // Texto com palavra proibida dentro de string literal deve passar
 assert.ok(!(await call('petruz_query', { sql: "SELECT 'delete' AS palavra" })).isError);

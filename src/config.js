@@ -22,8 +22,17 @@ export const config = Object.freeze({
   }),
   timeoutConsultaMs: numero('MCP_QUERY_TIMEOUT_MS', 30000),
   fabricaPadrao: process.env.MCP_FABRICA_PADRAO || undefined,
+  // Acesso pela rede (npm run start:rede)
+  http: Object.freeze({
+    host: process.env.MCP_HOST || '0.0.0.0',
+    porta: numero('MCP_PORT', 3000),
+    certificado: process.env.MCP_TLS_CERT || undefined,
+    chave: process.env.MCP_TLS_KEY || undefined,
+    arquivoTokens: process.env.MCP_TOKENS_ARQUIVO || path.join(RAIZ, 'tokens.json'),
+    logAcessos: process.env.MCP_LOG_ACESSOS || path.join(RAIZ, 'logs', 'acessos.log'),
+  }),
   perfilMaxLinhas: numero('PERFIL_MAX_LINHAS', 200000),
 });
 
 export const NOME_SERVIDOR = 'petruz-mcp-server';
-export const VERSAO = '1.1.0';
+export const VERSAO = '1.2.0';

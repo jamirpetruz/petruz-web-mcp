@@ -76,7 +76,11 @@ describe('guarda de somente leitura', () => {
     validarSelect('SELECT 1');
     validarSelect("WITH a AS (SELECT 1 x) SELECT * FROM a WHERE 'delete' = 'x'");
   });
-  for (const sql of ["UPDATE Users SET a = 1", 'SELECT * INTO t FROM Users', 'SELECT 1; DROP TABLE Users', 'EXEC sp_who']) {
-    it(`bloqueia: ${sql}`, () => assert.throws(() => validarSelect(sql)));
+  for (const sql of ['UPDATE Maquinas SET a = 1', 'SELECT * INTO t FROM Maquinas', 'SELECT 1; DROP TABLE Maquinas', 'EXEC sp_who', "SELECT '--' DELETE FROM Maquinas"]) {
+    it(`bloqueia: ${sql}`, () => assert.throws(() => validarSelect(sql), /leitura/));
   }
+  for (const t of ['Users', 'dbo.[users]', '"Users"', 'oauth_clients', 'USUARIOSGRUPO']) {
+    it(`bloqueia dados de usuários: ${t}`, () => assert.throws(() => validarSelect(`SELECT * FROM ${t}`), /Acesso não permitido/));
+  }
+  it('não bloqueia colunas parecidas', () => validarSelect('SELECT codusuario FROM ControleTuneis'));
 });

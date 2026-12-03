@@ -6,6 +6,7 @@ node_modules/
 .env.*
 !.env.example
 .mcp.json
+tokens.json
 *.pem
 *.key
 
